@@ -4,7 +4,16 @@ A paint-mixing game made for Ayman Rahman. Tap colors by their names, drop
 them into an Erlenmeyer flask (or a beaker, round flask or bowl) and watch
 them blend like real paint. The app names the new color and says it out loud.
 
-Live at [games.aymanrahman.com/color-mixer](https://games.aymanrahman.com/color-mixer).
+Live at [games.aymanrahman.com/color-mixer](https://games.aymanrahman.com/color-mixer),
+one of the games listed on [games.aymanrahman.com](https://games.aymanrahman.com).
+
+![Color Mixer On A Desktop, Light Theme](docs/screenshots/desktop-light.png)
+
+| Phone, Light | Phone, Dark |
+| --- | --- |
+| ![Color Mixer On A Phone, Light Theme](docs/screenshots/phone-light.png) | ![Color Mixer On A Phone, Dark Theme](docs/screenshots/phone-dark.png) |
+
+![Color Mixer On A Desktop, Dark Theme](docs/screenshots/desktop-dark.png)
 
 ## Features
 
@@ -43,7 +52,8 @@ Without `--force` it only records names that have no clip yet.
 The app is built with `basePath` set to `/color-mixer` in
 `src/lib/base-path.ts`, so it can sit beside other games on
 `games.aymanrahman.com`. Deploy it to Vercel as its own project; the games
-subdomain forwards `/color-mixer` to it.
+subdomain forwards `/color-mixer` to it. The games hub lives in its own
+repository, [ayman-games](https://github.com/atikrahmanbd/ayman-games).
 
 ## Stack
 
