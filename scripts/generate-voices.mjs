@@ -1,5 +1,6 @@
 // Generates One Spoken Clip Per Color Name (Plus The Fixed Phrases) With Gemini TTS Into public/voice/.
-// Run: node --env-file=../../.env.local scripts/generate-voices.mjs [--force]  (LIMIT=5 To Try A Few)
+// Run: node --env-file=../../.env.local scripts/generate-voices.mjs [--force]  (LIMIT=2 Records Two Batches)
+// Names Are Read In Batches and Cut Apart At The Pauses, So Every Clip Shares One Steady Voice.
 // Existing Clips Are Skipped, So A Rate-Limited Run Can Simply Be Started Again.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -8,10 +9,15 @@ import { join } from "node:path";
 
 const MODEL = "gemini-3.1-flash-tts-preview";
 const VOICE = "Achird";
-const STYLE = "Say cheerfully, in a clear American accent:";
-const OUT_DIR = new URL("../public/voice/", import.meta.url).pathname;
+const STYLE =
+  "Read this list in a warm, friendly American voice for a young child. Keep the same pitch, energy and pace for every line, and pause for one full second after each line:";
+const OUT_DIR = process.env.VOICE_DIR ?? new URL("../public/voice/", import.meta.url).pathname;
+const BATCH_SIZE = 8;
+const FRAME = 240;
+const MIN_GAP_FRAMES = 22;
 const COLORS_FILE = new URL("../src/lib/colors.ts", import.meta.url).pathname;
-const PHRASES = ["Your Mix Looks Like", "Your Color Is", "It Is Empty. Add A Color!"];
+const PHRASES = ["Your Mix Looks Like", "Your Color Is"];
+const SOLO_PHRASES = ["It Is Empty. Add A Color!"];
 const SAMPLE_RATE = 24000;
 
 const apiKey = process.env.GEMINI_API_KEY;
@@ -60,9 +66,41 @@ function trimSilence(pcm, threshold = 500, padSamples = SAMPLE_RATE * 0.06) {
   return pcm.subarray(from * 2, to * 2);
 }
 
+function frameIsVoiced(pcm, frame) {
+  let sum = 0;
+  for (let i = frame * FRAME; i < (frame + 1) * FRAME; i++) sum += pcm.readInt16LE(i * 2) ** 2;
+  return Math.sqrt(sum / FRAME) > 400;
+}
+
+// Splits One Recording of N Lines At Its N - 1 Longest Pauses; Returns Null When The Pauses Do Not Line Up
+function splitAtPauses(pcm, count) {
+  if (count === 1) return [pcm];
+  const frames = Math.floor(pcm.length / 2 / FRAME);
+  const gaps = [];
+  let silentStart = -1;
+  let seenVoice = false;
+  for (let f = 0; f < frames; f++) {
+    const voiced = frameIsVoiced(pcm, f);
+    if (!voiced && silentStart < 0) silentStart = f;
+    if (voiced) {
+      if (seenVoice && silentStart >= 0 && f - silentStart >= MIN_GAP_FRAMES) gaps.push({ start: silentStart, end: f });
+      silentStart = -1;
+      seenVoice = true;
+    }
+  }
+  if (gaps.length < count - 1) return null;
+  const cuts = gaps
+    .sort((a, b) => b.end - b.start - (a.end - a.start))
+    .slice(0, count - 1)
+    .map((gap) => Math.round((gap.start + gap.end) / 2) * FRAME * 2)
+    .sort((a, b) => a - b);
+  const bounds = [0, ...cuts, pcm.length];
+  return bounds.slice(0, -1).map((from, i) => pcm.subarray(from, bounds[i + 1]));
+}
+
 async function speak(text) {
   const body = {
-    contents: [{ parts: [{ text: `${STYLE} ${text}` }] }],
+    contents: [{ parts: [{ text: `${STYLE}\n${text}` }] }],
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } },
@@ -86,25 +124,44 @@ async function speak(text) {
   throw new Error(`Gave Up on "${text}"`);
 }
 
-mkdirSync(OUT_DIR, { recursive: true });
-const texts = [...PHRASES, ...colorNames()];
-let made = 0;
-let inputTokens = 0;
-let outputTokens = 0;
-
-for (const text of texts) {
-  const target = join(OUT_DIR, `${slugify(text)}.m4a`);
-  if (existsSync(target) && !force) continue;
-  if (made >= limit) break;
-  const { pcm, usage } = await speak(text);
-  inputTokens += usage?.promptTokenCount ?? 0;
-  outputTokens += usage?.candidatesTokenCount ?? 0;
+function saveClip(pcm, target) {
   const wavPath = join(tmpdir(), `voice-${process.pid}.wav`);
   writeFileSync(wavPath, wavFromPcm(trimSilence(pcm)));
   execFileSync("afconvert", ["-f", "m4af", "-d", "aac", "-b", "64000", wavPath, target]);
   rmSync(wavPath);
-  made++;
-  console.log(`${made}. ${text}`);
 }
 
-console.log(`Done: ${made} New Clips of ${texts.length}. Tokens In ${inputTokens}, Out ${outputTokens}`);
+const chunk = (items, size) => Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, i * size + size));
+
+mkdirSync(OUT_DIR, { recursive: true });
+const targetOf = (text) => join(OUT_DIR, `${slugify(text)}.m4a`);
+const pending = (texts) => texts.filter((text) => force || !existsSync(targetOf(text)));
+const batches = [
+  ...chunk(pending(PHRASES), BATCH_SIZE),
+  ...pending(SOLO_PHRASES).map((text) => [text]),
+  ...chunk(pending(colorNames()), BATCH_SIZE),
+].slice(0, limit);
+let made = 0;
+let inputTokens = 0;
+let outputTokens = 0;
+
+async function recordBatch(batch) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const { pcm, usage } = await speak(batch.map((text) => `${text}.`).join("\n"));
+    inputTokens += usage?.promptTokenCount ?? 0;
+    outputTokens += usage?.candidatesTokenCount ?? 0;
+    const pieces = splitAtPauses(pcm, batch.length);
+    if (pieces) return pieces;
+    console.warn(`Pauses Did Not Line Up For [${batch.join(", ")}], Attempt ${attempt}`);
+  }
+  return null;
+}
+
+for (const batch of batches) {
+  const pieces = (await recordBatch(batch)) ?? (await Promise.all(batch.map(async (text) => (await speak(`${text}.`)).pcm)));
+  batch.forEach((text, i) => saveClip(pieces[i], targetOf(text)));
+  made += batch.length;
+  console.log(`${made}. ${batch.join(", ")}`);
+}
+
+console.log(`Done: ${made} New Clips In ${batches.length} Batches. Tokens In ${inputTokens}, Out ${outputTokens}`);
