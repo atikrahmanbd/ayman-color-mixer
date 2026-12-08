@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
+import { BASE_PATH } from "./src/lib/base-path";
 
 const nextConfig: NextConfig = {
+  basePath: BASE_PATH,
   devIndicators: false,
+  async redirects() {
+    return [{ source: "/", destination: BASE_PATH, basePath: false, permanent: false }];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

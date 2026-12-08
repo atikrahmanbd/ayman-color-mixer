@@ -1,3 +1,5 @@
+import { BASE_PATH } from "./base-path";
+
 export const voiceSlug = (text: string) =>
   text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -34,7 +36,7 @@ function playClip(audio: HTMLAudioElement, slug: string) {
   return new Promise<void>((resolve, reject) => {
     audio.onended = () => resolve();
     audio.onerror = () => reject(new Error(`Clip Failed: ${slug}`));
-    audio.src = `/voice/${slug}.m4a`;
+    audio.src = `${BASE_PATH}/voice/${slug}.m4a`;
     audio.play().catch(reject);
   });
 }
@@ -49,12 +51,15 @@ export async function sayClips(texts: string[]) {
   } catch {
     // No Speech Engine To Cancel
   }
+  let played = 0;
   try {
     for (const text of texts) {
       if (token !== playToken) return;
       await playClip(player, voiceSlug(text));
+      played++;
     }
   } catch {
-    if (token === playToken) speakWithBrowser(texts.join(" "));
+    // Only Speak What The Clips Did Not Already Say, So No Phrase Is Heard Twice
+    if (token === playToken) speakWithBrowser(texts.slice(played).join(" "));
   }
 }
