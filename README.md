@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ayman's Color Mixer
 
-## Getting Started
+A paint-mixing game made for Ayman Rahman. Tap colors by their names, drop
+them into an Erlenmeyer flask (or a beaker, round flask or bowl) and watch
+them blend like real paint. The app names the new color and says it out loud.
 
-First, run the development server:
+Live at [games.aymanrahman.com/color-mixer](https://games.aymanrahman.com/color-mixer).
+
+## Features
+
+- 263 named colors, from RGB and CMYK primaries to Bubblegum and Forest Green
+- Paint-like mixing: a Kubelka-Munk pigment blend mixed with a red, yellow
+  and blue color wheel, so yellow and blue make green the way kids learn it
+- The mix is matched to the nearest named color and described in words
+- Moving liquid that rises with every drop, in four kinds of glassware
+- A recorded voice for every color name, with the device voice as a fallback
+- Search, color families, undo, and tap-to-copy hex and RGB codes
+- The flask, its contents and the container choice are saved in the browser
+
+## Run It Locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [localhost:3210/color-mixer](http://localhost:3210/color-mixer).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Voice Clips
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Every color name is a short recording in `public/voice/`, made with Gemini
+text-to-speech. To record them again (for a new voice, or after adding
+colors), run this with `GEMINI_API_KEY` set:
 
-## Learn More
+```bash
+node --env-file=../../.env.local scripts/generate-voices.mjs --force
+```
 
-To learn more about Next.js, take a look at the following resources:
+Without `--force` it only records names that have no clip yet.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Hosting
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The app is built with `basePath` set to `/color-mixer` in
+`src/lib/base-path.ts`, so it can sit beside other games on
+`games.aymanrahman.com`. Deploy it to Vercel as its own project; the games
+subdomain forwards `/color-mixer` to it.
 
-## Deploy on Vercel
+## Stack
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16, React 19, Tailwind CSS 4 and Phosphor Icons.
