@@ -98,6 +98,26 @@ function splitAtPauses(pcm, count) {
   return bounds.slice(0, -1).map((from, i) => pcm.subarray(from, bounds[i + 1]));
 }
 
+// A Line Has No Pause Longer Than This Inside It; Anything Past One Is A Stray Word or Breath To Drop
+const STRAY_GAP_FRAMES = 60;
+
+function keepMainCluster(pcm) {
+  const frames = Math.floor(pcm.length / 2 / FRAME);
+  const clusters = [];
+  let current = null;
+  let silence = 0;
+  for (let f = 0; f < frames; f++) {
+    if (frameIsVoiced(pcm, f)) {
+      if (!current || silence >= STRAY_GAP_FRAMES) clusters.push((current = { start: f, end: f }));
+      current.end = f;
+      silence = 0;
+    } else silence++;
+  }
+  if (clusters.length < 2) return pcm;
+  const main = clusters.reduce((best, cluster) => (cluster.end - cluster.start > best.end - best.start ? cluster : best));
+  return pcm.subarray(main.start * FRAME * 2, (main.end + 1) * FRAME * 2);
+}
+
 async function speak(text) {
   const body = {
     contents: [{ parts: [{ text: `${STYLE}\n${text}` }] }],
@@ -124,9 +144,9 @@ async function speak(text) {
   throw new Error(`Gave Up on "${text}"`);
 }
 
-function saveClip(pcm, target) {
+function saveClip(pcm, target, isSentence) {
   const wavPath = join(tmpdir(), `voice-${process.pid}.wav`);
-  writeFileSync(wavPath, wavFromPcm(trimSilence(pcm)));
+  writeFileSync(wavPath, wavFromPcm(trimSilence(isSentence ? pcm : keepMainCluster(pcm))));
   execFileSync("afconvert", ["-f", "m4af", "-d", "aac", "-b", "64000", wavPath, target]);
   rmSync(wavPath);
 }
@@ -159,7 +179,7 @@ async function recordBatch(batch) {
 
 for (const batch of batches) {
   const pieces = (await recordBatch(batch)) ?? (await Promise.all(batch.map(async (text) => (await speak(`${text}.`)).pcm)));
-  batch.forEach((text, i) => saveClip(pieces[i], targetOf(text)));
+  batch.forEach((text, i) => saveClip(pieces[i], targetOf(text), SOLO_PHRASES.includes(text)));
   made += batch.length;
   console.log(`${made}. ${batch.join(", ")}`);
 }
