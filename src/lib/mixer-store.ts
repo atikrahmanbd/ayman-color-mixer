@@ -21,9 +21,9 @@ const HISTORY_LIMIT = 60;
 
 const DEFAULT_STATE: MixerState = {
   items: [
-    { name: "Forest Green", count: 1 },
-    { name: "Sky Blue", count: 1 },
-    { name: "Light Cyan", count: 1 },
+    { name: "Magenta", count: 1 },
+    { name: "Dodger Blue", count: 1 },
+    { name: "Hot Pink", count: 1 },
   ],
   history: [],
   isExample: true,
