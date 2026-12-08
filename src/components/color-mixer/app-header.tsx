@@ -1,6 +1,7 @@
 "use client";
 
 import { FlaskIcon } from "@phosphor-icons/react";
+import { ThemeToggle } from "./theme-toggle";
 
 const RAINBOW = ["#ff5d73", "#ff9f1c", "#ffd23f", "#3cb371", "#1e90ff", "#9966cc"];
 
@@ -14,7 +15,7 @@ export function AppHeader({ color }: { color: string }) {
       >
         <FlaskIcon size={30} weight="fill" className="drop-shadow-[0_1px_1px_rgba(0,0,0,.35)]" />
       </span>
-      <div className="leading-none">
+      <div className="flex-1 leading-none">
         <div className="mb-1 text-[13px] font-extrabold tracking-[0.14em] text-sub uppercase">Ayman&apos;s</div>
         <h1 className="font-display text-[clamp(28px,4vw,36px)] font-semibold leading-none">
           Color{" "}
@@ -23,6 +24,7 @@ export function AppHeader({ color }: { color: string }) {
           </span>
         </h1>
       </div>
+      <ThemeToggle />
     </header>
   );
 }

@@ -11,6 +11,14 @@
   --berry: #ff5d73;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-ink: var(--ink);
