@@ -8,16 +8,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const MODEL = "gemini-3.1-flash-tts-preview";
-const VOICE = "Achird";
+const VOICE = "Ursa";
 const STYLE =
   "Read this list in a warm, friendly American voice for a young child. Keep the same pitch, energy and pace for every line, and pause for one full second after each line:";
 const OUT_DIR = process.env.VOICE_DIR ?? new URL("../public/voice/", import.meta.url).pathname;
-const BATCH_SIZE = 8;
+const BATCH_SIZE = Number(process.env.BATCH_SIZE ?? 8);
 const FRAME = 240;
 const MIN_GAP_FRAMES = 22;
 const COLORS_FILE = new URL("../src/lib/colors.ts", import.meta.url).pathname;
-const PHRASES = ["Your Mix Looks Like", "Your Color Is"];
-const SOLO_PHRASES = ["It Is Empty. Add A Color!"];
+// Phrases Are Recorded One Per Request: Some Voices Pause Mid-Phrase, Which Would Split Them At The Wrong Place
+const SOLO_PHRASES = ["Your Mix Looks Like", "Your Color Is", "It Is Empty. Add A Color!"];
 const SAMPLE_RATE = 24000;
 
 const apiKey = process.env.GEMINI_API_KEY;
@@ -157,7 +157,6 @@ mkdirSync(OUT_DIR, { recursive: true });
 const targetOf = (text) => join(OUT_DIR, `${slugify(text)}.m4a`);
 const pending = (texts) => texts.filter((text) => force || !existsSync(targetOf(text)));
 const batches = [
-  ...chunk(pending(PHRASES), BATCH_SIZE),
   ...pending(SOLO_PHRASES).map((text) => [text]),
   ...chunk(pending(colorNames()), BATCH_SIZE),
 ].slice(0, limit);
