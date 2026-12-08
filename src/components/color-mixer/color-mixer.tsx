@@ -5,6 +5,7 @@ import { mixerActions, useMixerState } from "@/lib/mixer-store";
 import { useBowlMix } from "@/lib/use-bowl-mix";
 import { VESSEL_BY_ID } from "@/lib/vessels";
 import { sayClips } from "@/lib/voice";
+import { AppHeader } from "./app-header";
 import { BowlPanel } from "./bowl-panel";
 import { MixDock } from "./mix-dock";
 import { PaintPicker } from "./paint-picker";
@@ -39,9 +40,7 @@ export function ColorMixer() {
     <>
       <main className="mx-auto grid max-w-[1300px] items-start gap-4 px-[max(16px,3vw)] pb-32 pt-[max(18px,env(safe-area-inset-top))] lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:gap-7 lg:pb-10">
         <section aria-label="Mixing Container" className="lg:sticky lg:top-3.5">
-          <h1 className="mb-3.5 font-display text-[clamp(30px,4.5vw,42px)] font-semibold leading-[1.1]">
-            Ayman&apos;s Color Mixer
-          </h1>
+          <AppHeader color={mix.hex} />
           <BowlPanel
             mix={mix}
             vessel={vessel}

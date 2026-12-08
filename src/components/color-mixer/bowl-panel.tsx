@@ -135,7 +135,7 @@ function BowlContents({ mix, noun }: { mix: BowlMix; noun: string }) {
   const heading = mix.total ? `In The ${noun}: ${dropWord(mix.total)}` : `In The ${noun}`;
   return (
     <div>
-      <h2 className="mb-2 mt-5 font-display text-[22px] font-semibold">{heading}</h2>
+      <h2 className="mb-2 mt-5 border-t-2 border-line pt-4 font-display text-[22px] font-semibold">{heading}</h2>
       {mix.total > 0 && (
         <div className="mb-2.5 flex h-[22px] overflow-hidden rounded-full border-2 border-line">
           {mix.entries.map((entry) => (
@@ -164,7 +164,7 @@ export function BowlPanel({ mix, vessel, dropTick, canUndo, isExample, onSay, ve
           <LabVessel ref={vesselRef} vessel={vessel} color={mix.hex} drops={mix.total} dropTick={dropTick} />
           <VesselPicker selected={vessel.id} />
         </div>
-        <div className="mt-4 md:mt-0 lg:mt-4">
+        <div className="mt-4 border-t-2 border-line pt-4 md:mt-0 md:border-l-2 md:border-t-0 md:pl-4 md:pt-0 lg:mt-4 lg:border-l-0 lg:border-t-2 lg:pl-0 lg:pt-4">
           <MixResult mix={mix} />
           <BowlActions canUndo={canUndo} noun={vessel.noun} onSay={onSay} />
         </div>
