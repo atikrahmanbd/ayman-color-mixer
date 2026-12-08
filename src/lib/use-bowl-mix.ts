@@ -16,7 +16,7 @@ export interface BowlMix {
   description: string;
   alsoLike: string;
   rgbText: string;
-  speech: string;
+  speech: string[];
   counts: Record<string, number>;
 }
 
@@ -25,7 +25,7 @@ const EXACT_DISTANCE = 0.012;
 
 export const dropWord = (total: number) => `${total} ${total === 1 ? "Drop" : "Drops"}`;
 
-export function useBowlMix(items: BowlItem[]): BowlMix {
+export function useBowlMix(items: BowlItem[], noun: string): BowlMix {
   return useMemo(() => {
     const entries = items.map((item) => ({ ...item, hex: PAINT_BY_NAME[item.name].hex }));
     const total = entries.reduce((a, entry) => a + entry.count, 0);
@@ -35,12 +35,12 @@ export function useBowlMix(items: BowlItem[]): BowlMix {
       return {
         entries, total, counts,
         hex: EMPTY_HEX,
-        label: "The Bowl Is Empty",
+        label: `The ${noun} Is Empty`,
         name: "Add A Color!",
         description: "Tap Any Paint Pot To Drop It In.",
         alsoLike: "",
         rgbText: "",
-        speech: "The Bowl Is Empty. Add A Color!",
+        speech: ["It Is Empty. Add A Color!"],
       };
     }
 
@@ -62,7 +62,7 @@ export function useBowlMix(items: BowlItem[]): BowlMix {
       description: describeColor(hex),
       alsoLike: total > 1 && others.length ? `Also A Bit Like ${others.join(" and ")}` : "",
       rgbText: `RGB ${r}, ${g}, ${b}`,
-      speech: entries.length === 1 ? top.paint.name : `Your Mix Looks Like ${top.paint.name}`,
+      speech: [total === 1 ? "Your Color Is" : "Your Mix Looks Like", top.paint.name],
     };
-  }, [items]);
+  }, [items, noun]);
 }

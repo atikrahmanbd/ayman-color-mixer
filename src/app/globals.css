@@ -59,8 +59,26 @@
   transition: fill 0.6s ease;
 }
 
-.bowl-pop {
-  animation: bowl-pop 0.5s ease;
+.liquid-level {
+  transition: transform 0.7s cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+.wave-front {
+  animation: wave-drift 3.2s linear infinite;
+}
+
+.wave-back {
+  animation: wave-drift 4.6s linear infinite reverse;
+  translate: -40px 3px;
+}
+
+.liquid-slosh {
+  animation: liquid-slosh 1.1s ease-out;
+}
+
+.liquid-bubble {
+  opacity: 0;
+  animation: bubble-rise 4.4s ease-in infinite;
 }
 
 .dock-pop {
@@ -71,9 +89,42 @@
   animation: pot-pop 0.35s ease;
 }
 
-@keyframes bowl-pop {
-  40% {
-    transform: scale(1.06);
+@keyframes wave-drift {
+  to {
+    transform: translateX(150px);
+  }
+}
+
+@keyframes liquid-slosh {
+  20% {
+    transform: rotate(-7deg);
+  }
+
+  45% {
+    transform: rotate(5deg);
+  }
+
+  70% {
+    transform: rotate(-2.5deg);
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes bubble-rise {
+  10% {
+    opacity: 0.55;
+  }
+
+  85% {
+    opacity: 0.35;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(var(--rise));
   }
 }
 
@@ -90,21 +141,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .paint-fill {
+  .paint-fill,
+  .liquid-level {
     transition: none;
   }
 
-  .bowl-pop,
+  .wave-front,
+  .wave-back,
+  .liquid-bubble,
+  .liquid-slosh,
   .dock-pop,
   .pot-pop {
     animation: none;
   }
-}
-
-.no-scrollbar {
-  scrollbar-width: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
 }

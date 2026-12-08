@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState, type ChangeEvent, type MouseEvent } from "react";
+import { MagnifyingGlassIcon, PlusIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 import { describeColor, FAMILIES, PAINTS, PRIMARY_SETS, type Paint } from "@/lib/colors";
 
 interface PaintPickerProps {
   counts: Record<string, number>;
   onAdd: (name: string) => void;
+  onHear: (name: string) => void;
 }
 
 interface PaintSection {
@@ -28,6 +30,13 @@ const SEARCH_TEXT = new Map(PAINTS.map((paint) => [paint.name, `${paint.name} ${
 
 const normalizeQuery = (raw: string) => raw.trim().toLowerCase().replace(/grey/g, "gray");
 
+function restartAnimation(element: Element | null, className: string) {
+  if (!element) return;
+  element.classList.remove(className);
+  void element.getBoundingClientRect();
+  element.classList.add(className);
+}
+
 function buildSections(tab: TabId, query: string): PaintSection[] {
   const matches = (paint: Paint) => !query || (SEARCH_TEXT.get(paint.name) ?? "").includes(query);
   const sections: PaintSection[] = [];
@@ -45,37 +54,43 @@ function buildSections(tab: TabId, query: string): PaintSection[] {
   return sections;
 }
 
-function PaintPot({ paint, count, onAdd }: { paint: Paint; count: number; onAdd: (name: string) => void }) {
-  const textTone = paint.L > 0.68 ? "text-[#1a1726]" : "text-white";
-  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    const button = event.currentTarget;
-    button.classList.remove("pot-pop");
-    void button.offsetWidth;
-    button.classList.add("pot-pop");
+function PaintTile({ paint, count, onAdd, onHear }: { paint: Paint; count: number; onAdd: (name: string) => void; onHear: (name: string) => void }) {
+  const handleAdd = (event: MouseEvent<HTMLButtonElement>) => {
+    restartAnimation(event.currentTarget.parentElement, "pot-pop");
     onAdd(paint.name);
   };
+  const handleHear = () => onHear(paint.name);
   return (
-    <button
-      type="button"
-      onClick={handleClick}
-      aria-label={`Add ${paint.name}`}
-      style={{ background: paint.hex }}
-      className={`relative flex min-h-[92px] flex-col justify-end rounded-[22px] p-2.5 pb-3 text-left font-display text-base font-semibold leading-[1.15] shadow-[inset_0_-6px_0_rgba(0,0,0,.14),0_0_0_2px_var(--line)] sm:min-h-[100px] sm:text-[17px] ${textTone}`}
-    >
-      {count > 0 && (
-        <span className="absolute left-2 top-2 grid h-[30px] min-w-[30px] place-items-center rounded-full bg-[#1a1726] px-2 font-display text-[15px] font-bold text-white">
-          {count}
+    <div className="relative rounded-[22px] border-2 border-line bg-bg p-1.5 shadow-[0_2px_0_var(--line)]">
+      <button type="button" onClick={handleAdd} aria-label={`Add ${paint.name}`} className="block w-full rounded-[16px] text-left">
+        <span
+          className="relative block h-[72px] rounded-[16px] shadow-[inset_0_-10px_18px_rgba(0,0,0,.12),inset_0_8px_14px_rgba(255,255,255,.28),inset_0_0_0_1px_rgba(0,0,0,.06)] sm:h-20"
+          style={{ background: paint.hex }}
+        >
+          {count > 0 && (
+            <span className="absolute left-1.5 top-1.5 grid h-7 min-w-7 place-items-center rounded-full bg-[#1a1726] px-2 font-display text-sm font-semibold text-white">
+              {count}
+            </span>
+          )}
+          <span className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-white/90 text-[#1a1726]">
+            <PlusIcon size={16} weight="bold" />
+          </span>
         </span>
-      )}
-      <span className="absolute right-2 top-2 grid h-[30px] w-[30px] place-items-center rounded-full bg-white/85 font-display text-xl font-bold leading-none text-[#1a1726]">
-        +
-      </span>
-      {paint.name}
-    </button>
+        <span className="flex min-h-12 items-center px-1.5 pr-11 pt-1 font-display text-[16px] font-medium leading-tight">{paint.name}</span>
+      </button>
+      <button
+        type="button"
+        onClick={handleHear}
+        aria-label={`Hear ${paint.name}`}
+        className="absolute bottom-2 right-2 grid h-10 w-10 place-items-center rounded-full bg-soft text-sub transition active:scale-90"
+      >
+        <SpeakerHighIcon size={20} weight="fill" />
+      </button>
+    </div>
   );
 }
 
-export function PaintPicker({ counts, onAdd }: PaintPickerProps) {
+export function PaintPicker({ counts, onAdd, onHear }: PaintPickerProps) {
   const [tab, setTab] = useState<TabId>("all");
   const [rawQuery, setRawQuery] = useState("");
   const query = normalizeQuery(rawQuery);
@@ -89,7 +104,9 @@ export function PaintPicker({ counts, onAdd }: PaintPickerProps) {
   return (
     <section aria-label="Paint Pots">
       <h2 className="mb-2 mt-1 font-display text-[22px] font-semibold">Pick A Color By Its Name</h2>
-      <input
+      <div className="relative">
+        <MagnifyingGlassIcon size={22} weight="bold" className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-sub" />
+        <input
         type="search"
         value={rawQuery}
         onChange={handleSearch}
@@ -97,16 +114,17 @@ export function PaintPicker({ counts, onAdd }: PaintPickerProps) {
         autoComplete="off"
         enterKeyHint="search"
         aria-label="Find A Color"
-        className="min-h-14 w-full rounded-full border-2 border-line bg-soft px-[22px] font-body text-lg font-bold text-ink placeholder:text-sub/80"
+        className="min-h-14 w-full rounded-full border-2 border-line bg-soft pl-13 pr-[22px] font-body text-lg font-bold text-ink placeholder:text-sub/80"
       />
-      <div role="toolbar" aria-label="Color Families" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1.5 pt-3 sm:mx-0 sm:flex-wrap sm:px-0.5">
+      </div>
+      <div role="toolbar" aria-label="Color Families" className="flex flex-wrap gap-2 pb-1.5 pt-3">
         {TABS.map((entry) => (
           <button
             key={entry.id}
             type="button"
             aria-pressed={tab === entry.id}
             onClick={() => setTab(entry.id)}
-            className="flex min-h-12 flex-none items-center gap-2 rounded-full border-2 border-line bg-bg px-4 font-display text-base font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg"
+            className="flex min-h-11 flex-none items-center gap-2 rounded-full border-2 border-line bg-bg px-4 font-display text-base font-medium transition active:scale-95 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg"
           >
             {entry.swatch && <i className="block h-4 w-4 rounded-full" style={{ background: entry.swatch }} />}
             {entry.title}
@@ -122,9 +140,9 @@ export function PaintPicker({ counts, onAdd }: PaintPickerProps) {
             {section.title} {section.showCount && <span className="text-[15px] text-sub">{section.paints.length}</span>}
           </h3>
           {section.blurb && <p className="mb-2.5 text-[15px] text-sub">{section.blurb}</p>}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(128px,1fr))] sm:gap-2.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]">
             {section.paints.map((paint) => (
-              <PaintPot key={paint.name} paint={paint} count={counts[paint.name] ?? 0} onAdd={onAdd} />
+              <PaintTile key={paint.name} paint={paint} count={counts[paint.name] ?? 0} onAdd={onAdd} onHear={onHear} />
             ))}
           </div>
         </div>

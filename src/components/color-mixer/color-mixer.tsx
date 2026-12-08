@@ -3,21 +3,11 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { mixerActions, useMixerState } from "@/lib/mixer-store";
 import { useBowlMix } from "@/lib/use-bowl-mix";
+import { VESSEL_BY_ID } from "@/lib/vessels";
+import { sayClips } from "@/lib/voice";
 import { BowlPanel } from "./bowl-panel";
 import { MixDock } from "./mix-dock";
 import { PaintPicker } from "./paint-picker";
-
-function speak(text: string) {
-  try {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.9;
-    utterance.pitch = 1.15;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(utterance);
-  } catch {
-    // Some Browsers Have No Speech Voice; The Button Then Simply Does Nothing
-  }
-}
 
 function useIsOffScreen(ref: RefObject<HTMLElement | null>) {
   const [isOffScreen, setIsOffScreen] = useState(false);
@@ -33,12 +23,14 @@ function useIsOffScreen(ref: RefObject<HTMLElement | null>) {
 
 export function ColorMixer() {
   const state = useMixerState();
-  const mix = useBowlMix(state.items);
-  const bowlRef = useRef<HTMLDivElement>(null);
-  const isBowlOffScreen = useIsOffScreen(bowlRef);
+  const vessel = VESSEL_BY_ID[state.vessel];
+  const mix = useBowlMix(state.items, vessel.noun);
+  const vesselRef = useRef<HTMLDivElement>(null);
+  const isVesselOffScreen = useIsOffScreen(vesselRef);
   const canUndo = state.history.length > 0;
 
-  const handleSay = useCallback(() => speak(mix.speech), [mix.speech]);
+  const handleSay = useCallback(() => sayClips(mix.speech), [mix.speech]);
+  const handleHear = useCallback((name: string) => sayClips([name]), []);
   const handleShowBowl = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
@@ -46,22 +38,23 @@ export function ColorMixer() {
   return (
     <>
       <main className="mx-auto grid max-w-[1300px] items-start gap-4 px-[max(16px,3vw)] pb-32 pt-[max(18px,env(safe-area-inset-top))] lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:gap-7 lg:pb-10">
-        <section aria-label="Mixing Bowl" className="lg:sticky lg:top-3.5">
-          <h1 className="mb-3.5 font-display text-[clamp(30px,4.5vw,44px)] font-bold leading-[1.05] tracking-tight">
+        <section aria-label="Mixing Container" className="lg:sticky lg:top-3.5">
+          <h1 className="mb-3.5 font-display text-[clamp(30px,4.5vw,42px)] font-semibold leading-[1.1]">
             Ayman&apos;s Color Mixer
           </h1>
           <BowlPanel
             mix={mix}
+            vessel={vessel}
             dropTick={state.dropTick}
             canUndo={canUndo}
             isExample={state.isExample}
             onSay={handleSay}
-            bowlRef={bowlRef}
+            vesselRef={vesselRef}
           />
         </section>
-        <PaintPicker counts={mix.counts} onAdd={mixerActions.add} />
+        <PaintPicker counts={mix.counts} onAdd={mixerActions.add} onHear={handleHear} />
       </main>
-      <MixDock mix={mix} isVisible={isBowlOffScreen} dropTick={state.dropTick} canUndo={canUndo} onShowBowl={handleShowBowl} />
+      <MixDock mix={mix} isVisible={isVesselOffScreen} dropTick={state.dropTick} canUndo={canUndo} onShowBowl={handleShowBowl} />
     </>
   );
 }
