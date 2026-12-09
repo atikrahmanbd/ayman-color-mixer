@@ -18,16 +18,20 @@ one of the games listed on [games.aymanrahman.com](https://games.aymanrahman.com
 ## Features
 
 - 263 named colors, from RGB and CMYK primaries to Bubblegum and Forest Green
-- Paint-like mixing with [spectral.js](https://github.com/rvanwijnen/spectral.js)
-  (Kubelka-Munk pigment mixing, MIT), nudged a little toward the red, yellow
-  and blue color wheel, so blue and yellow make green and red and yellow make
-  orange. Mixes whose colors cancel out, like cyan, magenta and yellow, turn
-  dark and muddy the way real paint does
+- Four ways to mix, each named after the real color model it follows:
+  - **Traditional Color Wheel (RYB)**, the default: the art-class wheel, where
+    blue and yellow make green and red, yellow and blue make brown
+  - **Printer Inks (CMY)**: cyan, magenta and yellow together make black
+  - **Screen Light (RGB)**: red and green light make yellow, all three make white
+  - **Real Paint (Pigment)**: a Kubelka-Munk simulation of real paint with
+    [spectral.js](https://github.com/rvanwijnen/spectral.js) (MIT), where mixes
+    of opposite colors turn dark and muddy
 - The mix is matched to the nearest named color and described in words
 - Moving liquid that rises with every drop, in four kinds of glassware
 - A recorded voice for every color name, with the device voice as a fallback
 - Search, color families, undo, and tap-to-copy hex and RGB codes
-- The flask, its contents and the container choice are saved in the browser
+- The flask, its contents, the container and the mixing mode are saved in the
+  browser
 
 ## Run It Locally
 
