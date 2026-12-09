@@ -115,17 +115,19 @@ function subtractiveMix(items: MixItem[], colorants: Colorants): string {
   return oklabToHex(mixed);
 }
 
-// Traditional RYB Cube From Gossett and Chen, "Paint Inspired Color Compositing" (2004). Each Corner Is
-// The Color Their Paper Assigns To That Mix of Red, Yellow and Blue Paint; Inside, Trilinear Interpolation
+// Traditional RYB Cube, After Gossett and Chen, "Paint Inspired Color Compositing" (2004): Red, Yellow
+// and Blue Amounts Pick A Point In A Cube and Its Eight Corner Colors Are Blended Trilinearly. Their
+// Paper's Corners Make Secondaries Dull (Blue + Yellow Reads As Dark Olive), So The Primary Corners Here
+// Are The App's Own Art-Box Paints and The Secondaries Are The Clear Colors Of A School Color Wheel
 const RYB_CORNERS: Triple[] = [
   [1, 1, 1], // None: White
-  [1, 0, 0], // Red
-  [1, 1, 0], // Yellow
-  [1, 0.5, 0], // Red + Yellow: Orange
-  [0.163, 0.373, 0.6], // Blue
-  [0.5, 0, 0.5], // Red + Blue: Purple
-  [0, 0.66, 0.2], // Yellow + Blue: Green
-  [0.2, 0.094, 0], // All Three: Dark Brown
+  [0.843, 0.149, 0.239], // Red: Paint Red
+  [1, 0.812, 0.102], // Yellow: Paint Yellow
+  [1, 0.55, 0.08], // Red + Yellow: Orange
+  [0.122, 0.31, 0.749], // Blue: Paint Blue
+  [0.5, 0.17, 0.62], // Red + Blue: Purple
+  [0.15, 0.7, 0.28], // Yellow + Blue: Green
+  [0.3, 0.17, 0.07], // All Three: Dark Brown
 ];
 
 function rybToRgb([r, y, b]: Triple): Triple {
