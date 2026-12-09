@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { hexToRgb255 } from "./color-math";
-import { describeColor, isArtBoxPaint, nearestPaints, PAINT_BY_NAME } from "./colors";
+import { describeColor, isArtBoxPaint, nameColor, PAINT_BY_NAME } from "./colors";
 import { mixColors, type MixModeId } from "./mix-modes";
 import type { BowlItem } from "./mixer-store";
 
@@ -46,23 +46,17 @@ export function useBowlMix(items: BowlItem[], noun: string, mode: MixModeId): Bo
     }
 
     const hex = mixColors(entries.map((entry) => ({ hex: entry.hex, count: entry.count })), mode);
-    const ranked = nearestPaints(hex, NAMES_WITHOUT_PAINTS.has(mode) ? isArtBoxPaint : undefined);
-    const top = ranked[0];
-    const others = ranked
-      .slice(1)
-      .filter((entry) => entry.paint.hex !== top.paint.hex)
-      .slice(0, 2)
-      .map((entry) => entry.paint.name);
+    const { name, alsoLike } = nameColor(hex, NAMES_WITHOUT_PAINTS.has(mode) ? isArtBoxPaint : undefined);
     const [r, g, b] = hexToRgb255(hex);
 
     return {
       entries, total, counts, hex,
       label: total === 1 ? "Your Color Is" : "Your Mix Looks Like",
-      name: top.paint.name,
+      name,
       description: describeColor(hex),
-      alsoLike: total > 1 && others.length ? `Also A Bit Like ${others.join(" and ")}` : "",
+      alsoLike: total > 1 && alsoLike.length ? `Also A Bit Like ${alsoLike.join(" and ")}` : "",
       rgbText: `RGB ${r}, ${g}, ${b}`,
-      speech: [total === 1 ? "Your Color Is" : "Your Mix Looks Like", top.paint.name],
+      speech: [total === 1 ? "Your Color Is" : "Your Mix Looks Like", name],
     };
   }, [items, noun, mode]);
 }

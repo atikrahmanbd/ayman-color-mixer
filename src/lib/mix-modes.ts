@@ -60,38 +60,72 @@ interface Colorants {
   fromAmounts: (amounts: Triple) => Triple;
 }
 
+// 0 When Every Drop Points The Same Way On The Color Wheel, Near 1 When Their Hues Cancel Out
+function hueSpread(items: MixItem[]): number {
+  const total = items.reduce((sum, item) => sum + item.count, 0);
+  let sumA = 0;
+  let sumB = 0;
+  let sumChroma = 0;
+  for (const item of items) {
+    const [, a, b] = toOklab(hexToRgb(item.hex));
+    const share = item.count / total;
+    sumA += a * share;
+    sumB += b * share;
+    sumChroma += Math.hypot(a, b) * share;
+  }
+  return sumChroma < 1e-6 ? 0 : 1 - Math.hypot(sumA, sumB) / sumChroma;
+}
+
 function subtractiveMix(items: MixItem[], colorants: Colorants): string {
   const total = items.reduce((sum, item) => sum + item.count, 0);
   const amounts: Triple = [0, 0, 0];
+  const drift: Triple = [0, 0, 0];
   let strength = 0;
   let black = 0;
+  let colorShare = 0;
+  let lightest = 0;
   for (const item of items) {
     const rgb = hexToRgb(item.hex);
+    lightest = Math.max(lightest, toOklab(rgb)[0]);
     const value = Math.max(...rgb);
     const share = item.count / total;
     black += (1 - value) * share;
     if (value <= 1e-6) continue;
-    const own = colorants.toAmounts(rgb.map((v) => v / value) as Triple);
+    const pure = rgb.map((v) => v / value) as Triple;
+    const own = colorants.toAmounts(pure);
     own.forEach((v, k) => (amounts[k] += v * share));
     strength += Math.max(...own) * share;
+    // A Model's Colorants Cannot Reach Every Screen Color; Remember How Far Each Drop Lands From Itself
+    const target = toOklab(pure);
+    const landed = toOklab(colorants.fromAmounts(own).map(clamp01) as Triple);
+    target.forEach((v, k) => (drift[k] += (v - landed[k]) * share));
+    colorShare += share;
   }
   const peak = Math.max(...amounts);
   const scaled = amounts.map((v) => (peak > 1e-6 ? clamp01((v * strength) / peak) : 0)) as Triple;
-  const rgb = colorants.fromAmounts(scaled).map((v) => clamp01(v) * (1 - black)) as Triple;
-  return rgbToHex(rgb.map((v) => v * 255) as Triple);
+  // Adding The Average Miss Back Means A Color Mixed With Itself Comes Out As Itself
+  // Only Where The Drops Agree In Hue: When Colors Cancel, The Model's Own Mud Is The Answer
+  const mixedLab = toOklab(colorants.fromAmounts(scaled).map(clamp01) as Triple);
+  const agreement = Math.max(0, 1 - 2 * hueSpread(items));
+  const corrected = mixedLab.map((v, k) => v + (colorShare > 0 ? drift[k] / colorShare : 0) * Math.min(1, colorShare) * agreement) as Triple;
+  const pureMix = hexToRgb(oklabToHex(corrected));
+  const mixed = toOklab(pureMix.map((v) => v * (1 - black)) as Triple);
+  // Paint and Ink Only Take Light Away, So A Mix Can Never Be Lighter Than Its Lightest Drop
+  mixed[0] = Math.min(mixed[0], lightest);
+  return oklabToHex(mixed);
 }
 
-// Traditional RYB Cube (After Gossett and Chen, "Paint Inspired Color Compositing"): Each Corner Is
-// What Art Books Teach For That Mix of Red, Yellow and Blue Paint
+// Traditional RYB Cube From Gossett and Chen, "Paint Inspired Color Compositing" (2004). Each Corner Is
+// The Color Their Paper Assigns To That Mix of Red, Yellow and Blue Paint; Inside, Trilinear Interpolation
 const RYB_CORNERS: Triple[] = [
-  [1, 1, 1], // None: White Paper
-  [0.89, 0.14, 0.13], // Red
-  [1, 0.86, 0.1], // Yellow
-  [1, 0.55, 0.05], // Red + Yellow: Orange
-  [0.13, 0.33, 0.78], // Blue
-  [0.52, 0.18, 0.6], // Red + Blue: Purple
-  [0.13, 0.62, 0.25], // Yellow + Blue: Green
-  [0.36, 0.23, 0.13], // All Three: Brown
+  [1, 1, 1], // None: White
+  [1, 0, 0], // Red
+  [1, 1, 0], // Yellow
+  [1, 0.5, 0], // Red + Yellow: Orange
+  [0.163, 0.373, 0.6], // Blue
+  [0.5, 0, 0.5], // Red + Blue: Purple
+  [0, 0.66, 0.2], // Yellow + Blue: Green
+  [0.2, 0.094, 0], // All Three: Dark Brown
 ];
 
 function rybToRgb([r, y, b]: Triple): Triple {
@@ -106,7 +140,10 @@ function rybToRgb([r, y, b]: Triple): Triple {
 const GRID_STEPS = 16;
 let rybGrid: { ryb: Triple; lab: Triple }[] | null = null;
 const rybCache = new Map<string, Triple>();
-const labDistance = (a: Triple, b: Triple) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+// Matching Weighs Hue Over Lightness: The Cube's Paints Are Darker Than Screen Colors Like Bright Green,
+// and Matching On Lightness Would Turn That Green Into A Yellow. Lightness Is Kept Separately Anyway
+const LIGHTNESS_WEIGHT = 0.25;
+const labDistance = (a: Triple, b: Triple) => Math.hypot((a[0] - b[0]) * LIGHTNESS_WEIGHT, a[1] - b[1], a[2] - b[2]);
 
 // The Cube Has No Closed-Form Inverse, So Search It: A Coarse Grid, Then Shrinking Steps
 function rgbToRyb(pure: Triple): Triple {
@@ -140,23 +177,16 @@ function rgbToRyb(pure: Triple): Triple {
   return best;
 }
 
-// Paint Is Strong: A Little Blue In White Already Reads As Light Blue, Not Gray, So Amounts Ease Out
-const tint = (amount: number) => 1 - (1 - amount) ** 2;
-const untint = (strength: number) => 1 - Math.sqrt(1 - clamp01(strength));
-
-// Screen-Bright Colors Like Cyan Sit Outside The Paint Cube and Search Back As Faint Tints; A Fully
-// Saturated Color Should Count As Full-Strength Paint, So Amounts Scale To The Color's Own Saturation
+// Screen-Bright Colors Like Cyan Sit Outside The Paint Cube and Search Back As Faint Tints. A Fully
+// Saturated Color Is Full-Strength Paint, So Its Amounts Scale Up To Its Own Saturation
 function paintAmounts(pure: Triple): Triple {
   const ryb = rgbToRyb(pure);
   const peak = Math.max(...ryb);
   const saturation = 1 - Math.min(...pure);
-  return ryb.map((v) => (peak > 1e-6 ? untint((v / peak) * saturation) : 0)) as Triple;
+  return ryb.map((v) => (peak > 1e-6 ? (v / peak) * saturation : 0)) as Triple;
 }
 
-const TRADITIONAL: Colorants = {
-  toAmounts: paintAmounts,
-  fromAmounts: (amounts) => rybToRgb(amounts.map(tint) as Triple),
-};
+const TRADITIONAL: Colorants = { toAmounts: paintAmounts, fromAmounts: rybToRgb };
 
 const PRINTER_INKS: Colorants = {
   toAmounts: (pure) => pure.map((v) => 1 - v) as Triple,

@@ -73,12 +73,43 @@ export const PAINT_BY_NAME: Record<string, Paint> = Object.fromEntries(PAINTS.ma
 // Screen Light and Printer Ink Results Should Not Be Named After Art-Box Paints
 export const isArtBoxPaint = (paint: Paint) => paint.name.startsWith("Paint ");
 
+const hueGap = (a: number, b: number) => {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+};
+
+// A Name Only Fits If A Child Would Call It The Same Kind of Color: Close In Lightness, Gray For Gray,
+// and Within 30 Degrees of Hue For Anything Colorful. Plain Distance Alone Once Named A Blue "Slate Gray"
+export function fitsName(color: Lch, paint: Paint): boolean {
+  if (Math.abs(color.L - paint.L) > 0.12) return false;
+  if (color.C < 0.035) return paint.C <= 0.07;
+  if (color.C >= 0.07) return paint.C >= 0.035 && hueGap(color.H, paint.H) <= 30;
+  return true;
+}
+
 export function nearestPaints(hex: string, skip: (paint: Paint) => boolean = () => false): { paint: Paint; distance: number }[] {
   const [L, a, b] = hexToLch(hex).lab;
-  return PAINTS.filter((paint) => !skip(paint)).map((paint) => ({
-    paint,
-    distance: Math.hypot(paint.lab[0] - L, paint.lab[1] - a, paint.lab[2] - b),
-  })).sort((x, y) => x.distance - y.distance);
+  return PAINTS.filter((paint) => !skip(paint))
+    .map((paint) => ({ paint, distance: Math.hypot(paint.lab[0] - L, paint.lab[1] - a, paint.lab[2] - b) }))
+    .sort((x, y) => x.distance - y.distance);
+}
+
+export interface ColorName {
+  name: string;
+  listed: Paint | null;
+  alsoLike: string[];
+}
+
+export function nameColor(hex: string, skip?: (paint: Paint) => boolean): ColorName {
+  const color = hexToLch(hex);
+  const fitting = nearestPaints(hex, skip).filter((entry) => fitsName(color, entry.paint));
+  const listed = fitting[0]?.paint ?? null;
+  const alsoLike = fitting
+    .slice(1)
+    .filter((entry) => entry.paint.hex !== listed?.hex)
+    .slice(0, 2)
+    .map((entry) => entry.paint.name);
+  return { name: listed?.name ?? plainColorName(hex), listed, alsoLike };
 }
 
 const HUE_WORDS: [number, string][] = [
@@ -87,7 +118,7 @@ const HUE_WORDS: [number, string][] = [
   [262, "blue"], [285, "violet"], [310, "purple"], [335, "magenta"], [355, "pink"],
 ];
 
-const titleCase = (text: string) => text.replace(/(^|[\s-])([a-z])/g, (_, gap: string, letter: string) => gap + letter.toUpperCase());
+export const titleCase = (text: string) => text.replace(/(^|[\s-])([a-z])/g, (_, gap: string, letter: string) => gap + letter.toUpperCase());
 
 export function describeColor(hex: string): string {
   const { L, C, H } = hexToLch(hex);
@@ -119,4 +150,10 @@ export function describeColor(hex: string): string {
   }
   const phrase = [...modifiers, hue].join(" ");
   return titleCase((/^[aeiou]/.test(phrase) ? "an " : "a ") + phrase);
+}
+
+// When No Name In The List Fits, Call The Color What It Is ("Very Dark Yellow-Green") Rather Than
+// Borrow A Wrong One
+export function plainColorName(hex: string): string {
+  return describeColor(hex).replace(/^An? /, "");
 }
