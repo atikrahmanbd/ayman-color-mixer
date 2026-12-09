@@ -16,6 +16,8 @@ const BATCH_SIZE = Number(process.env.BATCH_SIZE ?? 8);
 const FRAME = 240;
 const MIN_GAP_FRAMES = 22;
 const COLORS_FILE = new URL("../src/lib/colors.ts", import.meta.url).pathname;
+// Plain Names Like "Dark Soft Pink-Red" That Mixes Get When No Listed Name Fits; npm run check:mixes -- --plain-names=scripts/plain-names.json Refreshes It
+const PLAIN_NAMES_FILE = new URL("./plain-names.json", import.meta.url).pathname;
 // Phrases Are Recorded One Per Request: Some Voices Pause Mid-Phrase, Which Would Split Them At The Wrong Place
 const SOLO_PHRASES = ["Your Mix Looks Like", "Your Color Is", "It Is Empty. Add A Color!"];
 const SAMPLE_RATE = 24000;
@@ -34,6 +36,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function colorNames() {
   const source = readFileSync(COLORS_FILE, "utf8");
   return [...new Set([...source.matchAll(/([A-Z][A-Za-z ]+):[0-9a-f]{6}/g)].map((match) => match[1].trim()))];
+}
+
+function plainNames() {
+  return existsSync(PLAIN_NAMES_FILE) ? JSON.parse(readFileSync(PLAIN_NAMES_FILE, "utf8")) : [];
 }
 
 function wavFromPcm(pcm) {
@@ -158,7 +164,7 @@ const targetOf = (text) => join(OUT_DIR, `${slugify(text)}.m4a`);
 const pending = (texts) => texts.filter((text) => force || !existsSync(targetOf(text)));
 const batches = [
   ...pending(SOLO_PHRASES).map((text) => [text]),
-  ...chunk(pending(colorNames()), BATCH_SIZE),
+  ...chunk(pending([...new Set([...colorNames(), ...plainNames()])]), BATCH_SIZE),
 ].slice(0, limit);
 let made = 0;
 let inputTokens = 0;
@@ -178,7 +184,8 @@ async function recordBatch(batch) {
 
 for (const batch of batches) {
   const pieces = (await recordBatch(batch)) ?? (await Promise.all(batch.map(async (text) => (await speak(`${text}.`)).pcm)));
-  batch.forEach((text, i) => saveClip(pieces[i], targetOf(text), SOLO_PHRASES.includes(text)));
+  // A Clip Recorded On Its Own Has Nothing To Split Off, So Its Inner Pauses Stay In
+  batch.forEach((text, i) => saveClip(pieces[i], targetOf(text), batch.length === 1 || SOLO_PHRASES.includes(text)));
   made += batch.length;
   console.log(`${made}. ${batch.join(", ")}`);
 }
