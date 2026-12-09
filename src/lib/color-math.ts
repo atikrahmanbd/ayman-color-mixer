@@ -1,5 +1,3 @@
-import { Color, mix } from "spectral.js";
-
 export type Triple = [number, number, number];
 
 export interface Lch {
@@ -14,9 +12,9 @@ export interface MixItem {
   count: number;
 }
 
-const linearize = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const gammaEncode = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+export const linearize = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+export const gammaEncode = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 export const hexToRgb = (hex: string): Triple => [
   parseInt(hex.slice(1, 3), 16) / 255,
@@ -24,7 +22,7 @@ export const hexToRgb = (hex: string): Triple => [
   parseInt(hex.slice(5, 7), 16) / 255,
 ];
 
-const rgbToHex = (rgb255: Triple) =>
+export const rgbToHex = (rgb255: Triple) =>
   "#" + rgb255.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
 
 export const hexToRgb255 = (hex: string): Triple =>
@@ -60,121 +58,4 @@ export function hexToLch(hex: string): Lch {
   const lab = toOklab(hexToRgb(hex));
   const [L, a, b] = lab;
   return { L, C: Math.hypot(a, b), H: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360, lab };
-}
-
-function rgbToRyb([red, green, blue]: Triple): Triple {
-  let r = red;
-  let g = green;
-  let b = blue;
-  const white = Math.min(r, g, b);
-  r -= white;
-  g -= white;
-  b -= white;
-  const maxGreen = Math.max(r, g, b);
-  let y = Math.min(r, g);
-  r -= y;
-  g -= y;
-  if (b > 0 && g > 0) {
-    b /= 2;
-    g /= 2;
-  }
-  y += g;
-  b += g;
-  const maxYellow = Math.max(r, y, b);
-  if (maxYellow > 0) {
-    const n = maxGreen / maxYellow;
-    r *= n;
-    y *= n;
-    b *= n;
-  }
-  return [r + white, y + white, b + white];
-}
-
-function rybToRgb([red, yellow, blue]: Triple): Triple {
-  let r = red;
-  let y = yellow;
-  let b = blue;
-  const white = Math.min(r, y, b);
-  r -= white;
-  y -= white;
-  b -= white;
-  const maxYellow = Math.max(r, y, b);
-  let g = Math.min(y, b);
-  y -= g;
-  b -= g;
-  if (b > 0 && g > 0) {
-    b *= 2;
-    g *= 2;
-  }
-  r += y;
-  g += y;
-  const maxGreen = Math.max(r, g, b);
-  if (maxGreen > 0) {
-    const n = maxYellow / maxGreen;
-    r *= n;
-    g *= n;
-    b *= n;
-  }
-  return [r + white, g + white, b + white];
-}
-
-// Painter's Color Wheel (Red, Yellow, Blue) Mix, So Yellow + Blue Reads As Green The Way Kids Learn It
-function painterWheelMix(items: MixItem[]): Triple {
-  const total = items.reduce((a, item) => a + item.count, 0);
-  const ryb: Triple = [0, 0, 0];
-  let chroma = 0;
-  for (const item of items) {
-    const q = rgbToRyb(hexToRgb(item.hex));
-    const low = Math.min(...q);
-    chroma += ((Math.max(...q) - low) * item.count) / total;
-    q.forEach((v, k) => (ryb[k] += (v * item.count) / total));
-  }
-  const low = Math.min(...ryb);
-  const range = Math.max(...ryb) - low;
-  if (range > 1e-6) {
-    const n = Math.min(chroma / range, (1 - low) / range, 2);
-    for (let k = 0; k < 3; k++) ryb[k] = low + (ryb[k] - low) * n;
-  }
-  return rybToRgb(ryb);
-}
-
-// Spectral.js Mixes Like Real Pigment (Kubelka-Munk Over Reflectance Curves), So Blue + Yellow Makes Green
-// Factor Is Squared Inside spectral.mix, So sqrt(count) Keeps Each Drop's Share Proportional
-function pigmentMix(items: MixItem[]): Color {
-  return mix(...items.map((item) => [new Color(item.hex), Math.sqrt(item.count)] as [Color, number]));
-}
-
-// Pure Screen Primaries Reflect Too Much Light To Go Dark In The Pigment Model, So Cyan + Magenta + Yellow
-// Would Come Out A Light Olive. Real Paint Goes Muddy When Opposite Hues Cancel and The Color Drains Away,
-// So Darken Only Those Mixes; Mixes That Stay Colorful (Blue + Yellow) Are Left Alone
-const MUD_THRESHOLD = 0.35;
-const MUD_STRENGTH = 0.75;
-
-function mudDarkening(items: MixItem[], mixedLab: Triple): number {
-  const total = items.reduce((sum, item) => sum + item.count, 0);
-  let sumA = 0;
-  let sumB = 0;
-  let sumChroma = 0;
-  for (const item of items) {
-    const [, a, b] = toOklab(hexToRgb(item.hex));
-    const share = item.count / total;
-    sumA += a * share;
-    sumB += b * share;
-    sumChroma += Math.hypot(a, b) * share;
-  }
-  if (sumChroma < 1e-6) return 1;
-  const spread = 1 - Math.hypot(sumA, sumB) / sumChroma;
-  const drained = Math.max(0, 1 - Math.hypot(mixedLab[1], mixedLab[2]) / sumChroma);
-  const mud = Math.max(0, drained * spread - MUD_THRESHOLD) / (1 - MUD_THRESHOLD);
-  return 1 - MUD_STRENGTH * mud;
-}
-
-const WHEEL_WEIGHT = 0.25;
-
-export function mixPaints(items: MixItem[]): string {
-  const pigment = pigmentMix(items).OKLab;
-  const wheel = toOklab(painterWheelMix(items));
-  const lab = pigment.map((v, k) => v * (1 - WHEEL_WEIGHT) + wheel[k] * WHEEL_WEIGHT) as Triple;
-  const darkening = mudDarkening(items, lab);
-  return oklabToHex(lab.map((v) => v * darkening) as Triple);
 }

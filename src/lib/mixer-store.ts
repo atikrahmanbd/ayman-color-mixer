@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { PAINT_BY_NAME } from "./colors";
+import { DEFAULT_MIX_MODE, isMixModeId, type MixModeId } from "./mix-modes";
 import { DEFAULT_VESSEL, isVesselId, type VesselId } from "./vessels";
 
 export interface BowlItem {
@@ -13,10 +14,12 @@ export interface MixerState {
   isExample: boolean;
   dropTick: number;
   vessel: VesselId;
+  mode: MixModeId;
 }
 
 const STORAGE_KEY = "ayman-mixer-v1";
 const VESSEL_KEY = "ayman-mixer-vessel";
+const MODE_KEY = "ayman-mixer-mode";
 const HISTORY_LIMIT = 60;
 
 const DEFAULT_STATE: MixerState = {
@@ -29,6 +32,7 @@ const DEFAULT_STATE: MixerState = {
   isExample: true,
   dropTick: 0,
   vessel: DEFAULT_VESSEL,
+  mode: DEFAULT_MIX_MODE,
 };
 
 interface StoredShape {
@@ -46,21 +50,32 @@ function loadVessel(): VesselId {
   }
 }
 
+function loadMode(): MixModeId {
+  try {
+    const stored = localStorage.getItem(MODE_KEY);
+    return isMixModeId(stored) ? stored : DEFAULT_MIX_MODE;
+  } catch {
+    return DEFAULT_MIX_MODE;
+  }
+}
+
 // Reads The Same Shape The Original Artifact Saved, So A Bowl Made There Carries Over
 function loadState(): MixerState {
   const vessel = loadVessel();
+  const mode = loadMode();
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as StoredShape | null;
-    if (!stored || !Array.isArray(stored.items)) return { ...DEFAULT_STATE, vessel };
+    if (!stored || !Array.isArray(stored.items)) return { ...DEFAULT_STATE, vessel, mode };
     return {
       vessel,
+      mode,
       items: stored.items.filter((item) => PAINT_BY_NAME[item.n]).map((item) => ({ name: item.n, count: item.k })),
       history: Array.isArray(stored.hist) ? stored.hist : [],
       isExample: Boolean(stored.example),
       dropTick: 0,
     };
   } catch {
-    return { ...DEFAULT_STATE, vessel };
+    return { ...DEFAULT_STATE, vessel, mode };
   }
 }
 
@@ -73,6 +88,7 @@ function saveState(next: MixerState) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
     localStorage.setItem(VESSEL_KEY, next.vessel);
+    localStorage.setItem(MODE_KEY, next.mode);
   } catch {
     // Private Browsing or A Full Quota Just Means The Bowl Is Not Remembered
   }
@@ -123,6 +139,9 @@ export const mixerActions = {
   },
   pickVessel(vessel: VesselId) {
     commit({ ...current(), vessel });
+  },
+  pickMode(mode: MixModeId) {
+    commit({ ...current(), mode });
   },
   undo() {
     const prev = current();

@@ -14,11 +14,14 @@ import {
 import { mixerActions } from "@/lib/mixer-store";
 import { dropWord, type BowlEntry, type BowlMix } from "@/lib/use-bowl-mix";
 import { VESSELS, type Vessel } from "@/lib/vessels";
+import type { MixModeId } from "@/lib/mix-modes";
 import { LabVessel, VesselThumb } from "./lab-vessel";
+import { MixModePicker } from "./mix-mode-picker";
 
 interface BowlPanelProps {
   mix: BowlMix;
   vessel: Vessel;
+  mode: MixModeId;
   dropTick: number;
   canUndo: boolean;
   isExample: boolean;
@@ -156,13 +159,14 @@ function BowlContents({ mix, noun }: { mix: BowlMix; noun: string }) {
   );
 }
 
-export function BowlPanel({ mix, vessel, dropTick, canUndo, isExample, onSay, vesselRef }: BowlPanelProps) {
+export function BowlPanel({ mix, vessel, mode, dropTick, canUndo, isExample, onSay, vesselRef }: BowlPanelProps) {
   return (
     <div className="rounded-[28px] border-2 border-line bg-soft p-3 sm:p-[18px] lg:rounded-[32px]">
       <div className="md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-4 lg:block">
         <div>
           <LabVessel ref={vesselRef} vessel={vessel} color={mix.hex} drops={mix.total} dropTick={dropTick} />
           <VesselPicker selected={vessel.id} />
+          <MixModePicker selected={mode} />
         </div>
         <div className="-mx-3 mt-4 border-t-2 border-line px-3 pt-4 sm:-mx-[18px] sm:px-[18px] md:mx-0 md:mt-0 md:border-l-2 md:border-t-0 md:pl-4 md:pr-0 md:pt-0 lg:-mx-[18px] lg:mt-4 lg:border-l-0 lg:border-t-2 lg:px-[18px] lg:pt-4">
           <MixResult mix={mix} />

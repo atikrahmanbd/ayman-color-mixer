@@ -25,7 +25,7 @@ function useIsOffScreen(ref: RefObject<HTMLElement | null>) {
 export function ColorMixer() {
   const state = useMixerState();
   const vessel = VESSEL_BY_ID[state.vessel];
-  const mix = useBowlMix(state.items, vessel.noun);
+  const mix = useBowlMix(state.items, vessel.noun, state.mode);
   const vesselRef = useRef<HTMLDivElement>(null);
   const isVesselOffScreen = useIsOffScreen(vesselRef);
   const canUndo = state.history.length > 0;
@@ -44,6 +44,7 @@ export function ColorMixer() {
           <BowlPanel
             mix={mix}
             vessel={vessel}
+            mode={state.mode}
             dropTick={state.dropTick}
             canUndo={canUndo}
             isExample={state.isExample}
