@@ -79,12 +79,18 @@ const hueGap = (a: number, b: number) => {
 };
 
 // A Name Only Fits If A Child Would Call It The Same Kind of Color: Close In Lightness, Gray For Gray,
-// and Within 30 Degrees of Hue For Anything Colorful. Plain Distance Alone Once Named A Blue "Slate Gray"
+// About As Vivid, and Within 20 Degrees of Hue For Anything With Color, Even Soft Colors. Plain Distance Alone Once
+// Named A Blue "Slate Gray" and A Dark Reddish Brown "Eggplant"
+export const NAME_LIGHTNESS_WINDOW = 0.08;
+export const NAME_HUE_WINDOW = 20;
+export const NAME_CHROMA_WINDOW = 0.06;
+
 export function fitsName(color: Lch, paint: Paint): boolean {
-  if (Math.abs(color.L - paint.L) > 0.12) return false;
+  if (Math.abs(color.L - paint.L) > NAME_LIGHTNESS_WINDOW) return false;
+  if (Math.abs(color.C - paint.C) > NAME_CHROMA_WINDOW) return false;
   if (color.C < 0.035) return paint.C <= 0.07;
-  if (color.C >= 0.07) return paint.C >= 0.035 && hueGap(color.H, paint.H) <= 30;
-  return true;
+  if (paint.C < 0.035) return color.C < 0.05;
+  return hueGap(color.H, paint.H) <= NAME_HUE_WINDOW;
 }
 
 export function nearestPaints(hex: string, skip: (paint: Paint) => boolean = () => false): { paint: Paint; distance: number }[] {

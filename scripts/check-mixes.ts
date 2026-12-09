@@ -61,13 +61,15 @@ function onArc(hue: number, from: number, to: number, tolerance: number): boolea
   return hueGap(hue, from) + hueGap(hue, to) <= span + tolerance;
 }
 
+// Written Separately From The App's Matcher: Lightness Within 0.08, Vividness Within 0.06, Gray Only For Gray, and Hue Within
+// 20 Degrees Whenever Both The Color and Its Name Have Color, So Eggplant Never Names A Brown
 function nameRule(hex: string, name: Paint, label: string) {
   const lch = hexToLch(hex);
-  const lightnessGap = Math.abs(lch.L - name.L);
-  if (lightnessGap > 0.12) fail({ rule: "Name Lightness Differs", detail: `${label} = ${hex} Named ${name.name}` });
+  if (Math.abs(lch.L - name.L) > 0.08) fail({ rule: "Name Lightness Differs", detail: `${label} = ${hex} Named ${name.name}` });
+  if (Math.abs(lch.C - name.C) > 0.06) fail({ rule: "Name Vividness Differs", detail: `${label} = ${hex} Named ${name.name}` });
   if (isNeutral(lch) && name.C > 0.07) fail({ rule: "Gray Result Given A Colorful Name", detail: `${label} = ${hex} Named ${name.name}` });
-  if (lch.C >= 0.07 && name.C < 0.035) fail({ rule: "Colorful Result Given A Gray Name", detail: `${label} = ${hex} Named ${name.name}` });
-  if (lch.C >= 0.07 && name.C >= 0.035 && hueGap(lch.H, name.H) > 30) fail({ rule: "Name Hue Differs", detail: `${label} = ${hex} Named ${name.name}` });
+  if (lch.C >= 0.05 && name.C < 0.035) fail({ rule: "Colorful Result Given A Gray Name", detail: `${label} = ${hex} Named ${name.name}` });
+  if (lch.C >= 0.035 && name.C >= 0.035 && hueGap(lch.H, name.H) > 20) fail({ rule: "Name Hue Differs", detail: `${label} = ${hex} Named ${name.name}` });
 }
 
 // Reference Formulas Written From Their Definitions, Not Copied From The App
