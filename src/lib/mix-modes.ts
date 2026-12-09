@@ -144,8 +144,17 @@ function rgbToRyb(pure: Triple): Triple {
 const tint = (amount: number) => 1 - (1 - amount) ** 2;
 const untint = (strength: number) => 1 - Math.sqrt(1 - clamp01(strength));
 
+// Screen-Bright Colors Like Cyan Sit Outside The Paint Cube and Search Back As Faint Tints; A Fully
+// Saturated Color Should Count As Full-Strength Paint, So Amounts Scale To The Color's Own Saturation
+function paintAmounts(pure: Triple): Triple {
+  const ryb = rgbToRyb(pure);
+  const peak = Math.max(...ryb);
+  const saturation = 1 - Math.min(...pure);
+  return ryb.map((v) => (peak > 1e-6 ? untint((v / peak) * saturation) : 0)) as Triple;
+}
+
 const TRADITIONAL: Colorants = {
-  toAmounts: (pure) => rgbToRyb(pure).map(untint) as Triple,
+  toAmounts: paintAmounts,
   fromAmounts: (amounts) => rybToRgb(amounts.map(tint) as Triple),
 };
 
