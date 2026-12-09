@@ -1,3 +1,5 @@
+import { Color, mix } from "spectral.js";
+
 export type Triple = [number, number, number];
 
 export interface Lch {
@@ -60,67 +62,6 @@ export function hexToLch(hex: string): Lch {
   return { L, C: Math.hypot(a, b), H: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360, lab };
 }
 
-// Paint-Like Mixing: Each Color Becomes A Reflectance Curve, Curves Mix With Kubelka-Munk, Then Turn Back Into A Color
-const WAVELENGTHS: number[] = [];
-for (let nm = 400; nm <= 700; nm += 10) WAVELENGTHS.push(nm);
-
-const sigmoid = (x: number, center: number, width: number) => 1 / (1 + Math.exp(-(x - center) / width));
-const gaussian = (x: number, center: number, width: number) => Math.exp(-(((x - center) / width) ** 2) / 2);
-
-const SPECTRA = {
-  B: WAVELENGTHS.map((l) => 0.95 * (1 - sigmoid(l, 505, 14)) + 0.25 * sigmoid(l, 670, 12)),
-  G: WAVELENGTHS.map((l) => 0.95 * gaussian(l, 535, 38)),
-  R: WAVELENGTHS.map((l) => 0.95 * sigmoid(l, 590, 12) + 0.22 * (1 - sigmoid(l, 430, 10))),
-  C: WAVELENGTHS.map((l) => 0.95 * (1 - sigmoid(l, 575, 14))),
-  M: WAVELENGTHS.map((l) => Math.min(1, 0.95 * (1 - sigmoid(l, 495, 14)) + 0.95 * sigmoid(l, 590, 14))),
-  Y: WAVELENGTHS.map((l) => 0.95 * sigmoid(l, 500, 12)),
-};
-
-const MATCHING_CURVES = [
-  WAVELENGTHS.map((l) => gaussian(l, 605, 32) + 0.12 * gaussian(l, 445, 18)),
-  WAVELENGTHS.map((l) => gaussian(l, 545, 32)),
-  WAVELENGTHS.map((l) => gaussian(l, 450, 24)),
-];
-const CURVE_TOTALS = MATCHING_CURVES.map((curve) => curve.reduce((a, b) => a + b, 0));
-const REFLECTANCE_FLOOR = 0.04;
-const RYB_WEIGHT = 0.5;
-
-function toSpectrum(linearRgb: Triple): number[] {
-  let [r, g, b] = linearRgb;
-  const white = Math.min(r, g, b);
-  r -= white;
-  g -= white;
-  b -= white;
-  let c = 0;
-  let m = 0;
-  let y = 0;
-  if (r <= 1e-9) {
-    c = Math.min(g, b);
-    g -= c;
-    b -= c;
-  } else if (g <= 1e-9) {
-    m = Math.min(r, b);
-    r -= m;
-    b -= m;
-  } else {
-    y = Math.min(r, g);
-    r -= y;
-    g -= y;
-  }
-  return WAVELENGTHS.map(
-    (_, i) =>
-      REFLECTANCE_FLOOR +
-      (1 - REFLECTANCE_FLOOR) *
-        (white + c * SPECTRA.C[i] + m * SPECTRA.M[i] + y * SPECTRA.Y[i] + r * SPECTRA.R[i] + g * SPECTRA.G[i] + b * SPECTRA.B[i]),
-  );
-}
-
-const projectSpectrum = (spectrum: number[]): Triple =>
-  MATCHING_CURVES.map((curve, k) => spectrum.reduce((a, v, i) => a + v * curve[i], 0) / CURVE_TOTALS[k]) as Triple;
-
-const absorption = (reflectance: number) => (1 - reflectance) ** 2 / (2 * reflectance);
-const reflectanceFrom = (k: number) => 1 + k - Math.sqrt(k * k + 2 * k);
-
 function rgbToRyb([red, green, blue]: Triple): Triple {
   let r = red;
   let g = green;
@@ -177,27 +118,6 @@ function rybToRgb([red, yellow, blue]: Triple): Triple {
   return [r + white, g + white, b + white];
 }
 
-function kubelkaMunkMix(items: MixItem[]): Triple {
-  const pigments = items.map((item) => {
-    const linear = hexToRgb(item.hex).map(linearize) as Triple;
-    const spectrum = toSpectrum(linear);
-    const projected = projectSpectrum(spectrum);
-    const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-    return {
-      spectrum,
-      error: linear.map((v, k) => v - projected[k]),
-      weight: item.count * (0.45 + luminance),
-    };
-  });
-  const totalWeight = pigments.reduce((a, p) => a + p.weight, 0);
-  const mixed = WAVELENGTHS.map((_, i) =>
-    reflectanceFrom(pigments.reduce((a, p) => a + (p.weight / totalWeight) * absorption(p.spectrum[i]), 0)),
-  );
-  return projectSpectrum(mixed).map((v, k) =>
-    gammaEncode(clamp01(v + pigments.reduce((a, p) => a + (p.weight / totalWeight) * p.error[k], 0))),
-  ) as Triple;
-}
-
 // Painter's Color Wheel (Red, Yellow, Blue) Mix, So Yellow + Blue Reads As Green The Way Kids Learn It
 function painterWheelMix(items: MixItem[]): Triple {
   const total = items.reduce((a, item) => a + item.count, 0);
@@ -218,8 +138,43 @@ function painterWheelMix(items: MixItem[]): Triple {
   return rybToRgb(ryb);
 }
 
+// Spectral.js Mixes Like Real Pigment (Kubelka-Munk Over Reflectance Curves), So Blue + Yellow Makes Green
+// Factor Is Squared Inside spectral.mix, So sqrt(count) Keeps Each Drop's Share Proportional
+function pigmentMix(items: MixItem[]): Color {
+  return mix(...items.map((item) => [new Color(item.hex), Math.sqrt(item.count)] as [Color, number]));
+}
+
+// Pure Screen Primaries Reflect Too Much Light To Go Dark In The Pigment Model, So Cyan + Magenta + Yellow
+// Would Come Out A Light Olive. Real Paint Goes Muddy When Opposite Hues Cancel and The Color Drains Away,
+// So Darken Only Those Mixes; Mixes That Stay Colorful (Blue + Yellow) Are Left Alone
+const MUD_THRESHOLD = 0.35;
+const MUD_STRENGTH = 0.75;
+
+function mudDarkening(items: MixItem[], mixedLab: Triple): number {
+  const total = items.reduce((sum, item) => sum + item.count, 0);
+  let sumA = 0;
+  let sumB = 0;
+  let sumChroma = 0;
+  for (const item of items) {
+    const [, a, b] = toOklab(hexToRgb(item.hex));
+    const share = item.count / total;
+    sumA += a * share;
+    sumB += b * share;
+    sumChroma += Math.hypot(a, b) * share;
+  }
+  if (sumChroma < 1e-6) return 1;
+  const spread = 1 - Math.hypot(sumA, sumB) / sumChroma;
+  const drained = Math.max(0, 1 - Math.hypot(mixedLab[1], mixedLab[2]) / sumChroma);
+  const mud = Math.max(0, drained * spread - MUD_THRESHOLD) / (1 - MUD_THRESHOLD);
+  return 1 - MUD_STRENGTH * mud;
+}
+
+const WHEEL_WEIGHT = 0.25;
+
 export function mixPaints(items: MixItem[]): string {
-  const physical = toOklab(kubelkaMunkMix(items));
+  const pigment = pigmentMix(items).OKLab;
   const wheel = toOklab(painterWheelMix(items));
-  return oklabToHex(physical.map((v, k) => v * (1 - RYB_WEIGHT) + wheel[k] * RYB_WEIGHT) as Triple);
+  const lab = pigment.map((v, k) => v * (1 - WHEEL_WEIGHT) + wheel[k] * WHEEL_WEIGHT) as Triple;
+  const darkening = mudDarkening(items, lab);
+  return oklabToHex(lab.map((v) => v * darkening) as Triple);
 }

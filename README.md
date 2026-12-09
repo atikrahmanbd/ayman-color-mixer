@@ -18,8 +18,11 @@ one of the games listed on [games.aymanrahman.com](https://games.aymanrahman.com
 ## Features
 
 - 263 named colors, from RGB and CMYK primaries to Bubblegum and Forest Green
-- Paint-like mixing: a Kubelka-Munk pigment blend mixed with a red, yellow
-  and blue color wheel, so yellow and blue make green the way kids learn it
+- Paint-like mixing with [spectral.js](https://github.com/rvanwijnen/spectral.js)
+  (Kubelka-Munk pigment mixing, MIT), nudged a little toward the red, yellow
+  and blue color wheel, so blue and yellow make green and red and yellow make
+  orange. Mixes whose colors cancel out, like cyan, magenta and yellow, turn
+  dark and muddy the way real paint does
 - The mix is matched to the nearest named color and described in words
 - Moving liquid that rises with every drop, in four kinds of glassware
 - A recorded voice for every color name, with the device voice as a fallback
