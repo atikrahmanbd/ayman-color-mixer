@@ -15,6 +15,7 @@ import { mixerActions } from "@/lib/mixer-store";
 import { dropWord, type BowlEntry, type BowlMix } from "@/lib/use-bowl-mix";
 import { VESSELS, type Vessel } from "@/lib/vessels";
 import type { MixModeId } from "@/lib/mix-modes";
+import { FitText } from "./fit-text";
 import { LabVessel, VesselThumb } from "./lab-vessel";
 import { MixModePicker } from "./mix-mode-picker";
 
@@ -62,8 +63,8 @@ function MixResult({ mix }: { mix: BowlMix }) {
   return (
     <div className="text-center" aria-live="polite">
       <div className="text-[15px] font-extrabold text-sub">{mix.label}</div>
-      <div className="my-1 font-display text-[clamp(32px,5vw,46px)] font-semibold leading-[1.08] text-balance">{mix.name}</div>
-      <div className="text-lg font-bold">{mix.description}</div>
+      <FitText text={mix.name} maxSize={46} className="my-1 font-display font-semibold leading-[1.08]" />
+      {mix.description && <div className="text-lg font-bold">{mix.description}</div>}
       {mix.alsoLike && <div className="mt-1 text-[15px] text-sub">{mix.alsoLike}</div>}
       {mix.total > 0 && (
         <div className="mt-3 flex flex-wrap justify-center gap-2">

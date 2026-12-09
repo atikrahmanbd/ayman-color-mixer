@@ -46,14 +46,15 @@ export function useBowlMix(items: BowlItem[], noun: string, mode: MixModeId): Bo
     }
 
     const hex = mixColors(entries.map((entry) => ({ hex: entry.hex, count: entry.count })), mode);
-    const { name, alsoLike } = nameColor(hex, NAMES_WITHOUT_PAINTS.has(mode) ? isArtBoxPaint : undefined);
+    const { name, listed, alsoLike } = nameColor(hex, NAMES_WITHOUT_PAINTS.has(mode) ? isArtBoxPaint : undefined);
     const [r, g, b] = hexToRgb255(hex);
 
     return {
       entries, total, counts, hex,
       label: total === 1 ? "Your Color Is" : "Your Mix Looks Like",
       name,
-      description: describeColor(hex),
+      // A Plain Name Already Is The Description, So Do Not Repeat It Underneath
+      description: listed ? describeColor(hex) : "",
       alsoLike: total > 1 && alsoLike.length ? `Also A Bit Like ${alsoLike.join(" and ")}` : "",
       rgbText: `RGB ${r}, ${g}, ${b}`,
       speech: [total === 1 ? "Your Color Is" : "Your Mix Looks Like", name],
