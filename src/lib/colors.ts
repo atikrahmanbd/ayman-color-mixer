@@ -70,9 +70,12 @@ export const PAINTS: Paint[] = [
 
 export const PAINT_BY_NAME: Record<string, Paint> = Object.fromEntries(PAINTS.map((paint) => [paint.name, paint]));
 
-export function nearestPaints(hex: string): { paint: Paint; distance: number }[] {
+// Screen Light and Printer Ink Results Should Not Be Named After Art-Box Paints
+export const isArtBoxPaint = (paint: Paint) => paint.name.startsWith("Paint ");
+
+export function nearestPaints(hex: string, skip: (paint: Paint) => boolean = () => false): { paint: Paint; distance: number }[] {
   const [L, a, b] = hexToLch(hex).lab;
-  return PAINTS.map((paint) => ({
+  return PAINTS.filter((paint) => !skip(paint)).map((paint) => ({
     paint,
     distance: Math.hypot(paint.lab[0] - L, paint.lab[1] - a, paint.lab[2] - b),
   })).sort((x, y) => x.distance - y.distance);

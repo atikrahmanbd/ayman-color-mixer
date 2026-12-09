@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { hexToRgb255 } from "./color-math";
-import { describeColor, nearestPaints, PAINT_BY_NAME } from "./colors";
+import { describeColor, isArtBoxPaint, nearestPaints, PAINT_BY_NAME } from "./colors";
 import { mixColors, type MixModeId } from "./mix-modes";
 import type { BowlItem } from "./mixer-store";
 
@@ -22,7 +22,7 @@ export interface BowlMix {
 }
 
 const EMPTY_HEX = "#f7f5fb";
-const EXACT_DISTANCE = 0.012;
+const NAMES_WITHOUT_PAINTS = new Set<MixModeId>(["screen", "printer"]);
 
 export const dropWord = (total: number) => `${total} ${total === 1 ? "Drop" : "Drops"}`;
 
@@ -46,9 +46,8 @@ export function useBowlMix(items: BowlItem[], noun: string, mode: MixModeId): Bo
     }
 
     const hex = mixColors(entries.map((entry) => ({ hex: entry.hex, count: entry.count })), mode);
-    const ranked = nearestPaints(hex);
+    const ranked = nearestPaints(hex, NAMES_WITHOUT_PAINTS.has(mode) ? isArtBoxPaint : undefined);
     const top = ranked[0];
-    const isExact = top.distance < EXACT_DISTANCE;
     const others = ranked
       .slice(1)
       .filter((entry) => entry.paint.hex !== top.paint.hex)
@@ -58,7 +57,7 @@ export function useBowlMix(items: BowlItem[], noun: string, mode: MixModeId): Bo
 
     return {
       entries, total, counts, hex,
-      label: total === 1 ? "Your Color Is" : isExact ? "Your Mix Is" : "Your Mix Looks Like",
+      label: total === 1 ? "Your Color Is" : "Your Mix Looks Like",
       name: top.paint.name,
       description: describeColor(hex),
       alsoLike: total > 1 && others.length ? `Also A Bit Like ${others.join(" and ")}` : "",
