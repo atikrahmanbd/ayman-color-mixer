@@ -21,8 +21,9 @@ one of the games listed on [games.aymanrahman.com](https://games.aymanrahman.com
 - Four ways to mix, each named after the real color model it follows:
   - **Traditional Color Wheel (RYB)**, the default: the art-class wheel, where
     blue and yellow make green and red, yellow and blue make brown. It uses the
-    RYB color cube from Gossett and Chen, *Paint Inspired Color Compositing*
-    (2004)
+    RYB color cube method from Gossett and Chen, *Paint Inspired Color
+    Compositing* (2004), with the app's own paints as the primary corners and
+    clear school-wheel greens, oranges and purples
   - **Printer Inks (CMY)**: cyan, magenta and yellow together make black
   - **Screen Light (RGB)**: red and green light make yellow, all three make white
   - **Real Paint (Pigment)**: a Kubelka-Munk simulation of real paint with
