@@ -20,7 +20,9 @@ one of the games listed on [games.aymanrahman.com](https://games.aymanrahman.com
 - 263 named colors, from RGB and CMYK primaries to Bubblegum and Forest Green
 - Four ways to mix, each named after the real color model it follows:
   - **Traditional Color Wheel (RYB)**, the default: the art-class wheel, where
-    blue and yellow make green and red, yellow and blue make brown
+    blue and yellow make green and red, yellow and blue make brown. It uses the
+    RYB color cube from Gossett and Chen, *Paint Inspired Color Compositing*
+    (2004)
   - **Printer Inks (CMY)**: cyan, magenta and yellow together make black
   - **Screen Light (RGB)**: red and green light make yellow, all three make white
   - **Real Paint (Pigment)**: a Kubelka-Munk simulation of real paint with
@@ -41,6 +43,21 @@ npm run dev
 ```
 
 Open [localhost:3210/color-mixer](http://localhost:3210/color-mixer).
+
+## Checking Every Mix
+
+```bash
+npm run check:mixes
+```
+
+This mixes every pair and every triple of the 263 colors in all four modes
+(about 12 million mixes) and checks each result against written rules:
+textbook mixes, the exact formulas for printer ink and screen light, paint
+never getting lighter than its lightest color, opposite colors turning muddy,
+neighboring colors blending to a hue between them, and every name belonging to
+the same color family as the color it names. When no listed name fits, the mix
+is called by its plain color, such as "Very Dark Yellow-Green". Add `--pairs`
+for a quick run over pairs only.
 
 ## Voice Clips
 
