@@ -1,5 +1,6 @@
 // Sweeps Every Pair and Every Triple of The App's Colors In Every Mix Mode and Checks Each Result
 // Against Rules Written Down Here, Independent of The Mixing Code. Run: npm run check:mixes
+import { writeFileSync } from "node:fs";
 import { gammaEncode, hexToLch, hexToRgb, linearize, oklabToHex, toOklab, type Lch, type MixItem, type Triple } from "../src/lib/color-math";
 import { describeColor, isArtBoxPaint, nameColor, PAINT_BY_NAME, PAINTS, type Paint } from "../src/lib/colors";
 import { MIX_MODES, mixColors, type MixModeId } from "../src/lib/mix-modes";
@@ -206,4 +207,6 @@ for (const [rule, entry] of [...failures].sort((a, b) => b[1].count - a[1].count
   console.log(`\n${rule}: ${entry.count.toLocaleString()}`);
   entry.samples.forEach((sample) => console.log(`   ${sample}`));
 }
+const plainNamesFile = process.argv.find((arg) => arg.startsWith("--plain-names="))?.slice(14);
+if (plainNamesFile) writeFileSync(plainNamesFile, JSON.stringify([...plainNames].sort(), null, 2) + "\n");
 process.exitCode = failed ? 1 : 0;
