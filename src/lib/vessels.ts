@@ -1,7 +1,9 @@
-export type VesselId = "flask" | "beaker" | "round" | "bowl";
+export type VesselId = "flask" | "beaker" | "round" | "bowl" | "circles";
 
 export interface Vessel {
   id: VesselId;
+  // Circles Is Not Glassware: It Shows Each Color As Its Own Circle, Overlapping Where They Mix
+  isCircles?: boolean;
   label: string;
   noun: string;
   outline: string;
@@ -12,6 +14,9 @@ export interface Vessel {
   liquidBottom: number;
   liquidTop: number;
 }
+
+const circlePath = (cx: number, cy: number, r: number) => `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${r * 2} 0 a${r} ${r} 0 1 0 ${-r * 2} 0`;
+const CIRCLES_ICON = [circlePath(150, 112, 78), circlePath(106, 196, 78), circlePath(194, 196, 78)].join(" ");
 
 // All Shapes Share One 300 x 320 Canvas So Any Vessel Can Swap In Without Moving The Layout
 export const VESSELS: Vessel[] = [
@@ -73,6 +78,18 @@ export const VESSELS: Vessel[] = [
     marks: [],
     liquidBottom: 264,
     liquidTop: 134,
+  },
+  {
+    id: "circles",
+    isCircles: true,
+    label: "Circles",
+    noun: "Mix",
+    outline: CIRCLES_ICON,
+    inner: CIRCLES_ICON,
+    highlight: "",
+    marks: [],
+    liquidBottom: 0,
+    liquidTop: 0,
   },
 ];
 

@@ -17,6 +17,7 @@ import { VESSELS, type Vessel } from "@/lib/vessels";
 import type { MixModeId } from "@/lib/mix-modes";
 import { FitText } from "./fit-text";
 import { LabVessel, VesselThumb } from "./lab-vessel";
+import { VennCircles } from "./venn-circles";
 import { MixModePicker } from "./mix-mode-picker";
 
 interface BowlPanelProps {
@@ -97,7 +98,7 @@ function BowlActions({ canUndo, noun, onSay }: { canUndo: boolean; noun: string;
 
 function VesselPicker({ selected }: { selected: Vessel["id"] }) {
   return (
-    <div role="radiogroup" aria-label="Pick A Container" className="mx-auto mt-3 grid max-w-[400px] grid-cols-4 gap-2">
+    <div role="radiogroup" aria-label="Pick A Container" className="mx-auto mt-3 grid max-w-[400px] grid-cols-5 gap-1.5">
       {VESSELS.map((vessel) => (
         <button
           key={vessel.id}
@@ -165,7 +166,11 @@ export function BowlPanel({ mix, vessel, mode, dropTick, canUndo, isExample, onS
     <div className="rounded-[28px] border-2 border-line bg-soft p-3 sm:p-[18px] lg:rounded-[32px]">
       <div className="md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-4 lg:block">
         <div>
-          <LabVessel ref={vesselRef} vessel={vessel} color={mix.hex} drops={mix.total} dropTick={dropTick} />
+          {vessel.isCircles ? (
+            <VennCircles ref={vesselRef} entries={mix.entries} mode={mode} />
+          ) : (
+            <LabVessel ref={vesselRef} vessel={vessel} color={mix.hex} drops={mix.total} dropTick={dropTick} />
+          )}
           <VesselPicker selected={vessel.id} />
           <MixModePicker selected={mode} />
         </div>
