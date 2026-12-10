@@ -74,9 +74,10 @@ on screen must show a defined mix.
 
 ## Voice Clips
 
-Every color name is a short recording in `public/voice/`, made with Gemini
-text-to-speech. To record them again (for a new voice, or after adding
-colors), run this with `GEMINI_API_KEY` set:
+Every color name, survey name, plain name and phrase is a short recording in
+`public/voice/` (991 clips, about 17 minutes in all), made with the ElevenLabs
+voice "Veda Sky - Sweet, Real & Interactive". To record them again (for a new
+voice, or after adding colors), run this with `ELEVENLABS_API_KEY` set:
 
 ```bash
 node --env-file=../../.env.local scripts/generate-voices.mjs --force
