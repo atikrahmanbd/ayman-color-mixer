@@ -29,7 +29,10 @@ one of the games listed on [games.aymanrahman.com](https://games.aymanrahman.com
   - **Real Paint (Pigment)**: a Kubelka-Munk simulation of real paint with
     [spectral.js](https://github.com/rvanwijnen/spectral.js) (MIT), where mixes
     of opposite colors turn dark and muddy
-- The mix is matched to the nearest named color and described in words
+- Mixes are named from the [XKCD color survey](https://blog.xkcd.com/2010/05/03/color-survey-results/)
+  (CC0), where hundreds of thousands of people named colors they saw, picking
+  the closest name by CIEDE2000 color difference and leaving out names unfit for
+  kids
 - Moving liquid that rises with every drop, in four kinds of glassware
 - A recorded voice for every color name, with the device voice as a fallback
 - Search, color families, undo, and tap-to-copy hex and RGB codes
