@@ -1,4 +1,5 @@
-import { hexToLch, type Lch } from "./color-math";
+import { deltaE2000, hexToLch, hexToRgb, toCielab, type Lch, type Triple } from "./color-math";
+import { XKCD_SOURCE } from "./xkcd-colors";
 
 export type PrimaryGroup = "rgb" | "cmyk" | "paint";
 export type Family = "red" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "brown" | "neutral";
@@ -106,15 +107,29 @@ export interface ColorName {
   alsoLike: string[];
 }
 
+interface NamedColor extends Paint {
+  cielab: Triple;
+}
+
+// Mixes Are Named From The XKCD Color Survey, Because Those Names Came From People Naming Colors They Saw,
+// and The Closest Name Is Found With CIEDE2000, The Standard Measure of How Different Colors Look
+const COLOR_NAMES: NamedColor[] = parsePairs(XKCD_SOURCE).map(([name, hexDigits]) => ({
+  ...buildPaint(name, hexDigits, null),
+  cielab: toCielab(hexToRgb("#" + hexDigits)),
+}));
+
 export function nameColor(hex: string, skip?: (paint: Paint) => boolean): ColorName {
   const color = hexToLch(hex);
-  const fitting = nearestPaints(hex, skip).filter((entry) => fitsName(color, entry.paint));
-  const listed = fitting[0]?.paint ?? null;
+  const lab = toCielab(hexToRgb(hex));
+  const fitting = COLOR_NAMES.filter((named) => !skip?.(named) && fitsName(color, named))
+    .map((named) => ({ named, distance: deltaE2000(lab, named.cielab) }))
+    .sort((x, y) => x.distance - y.distance);
+  const listed = fitting[0]?.named ?? null;
   const alsoLike = fitting
     .slice(1)
-    .filter((entry) => entry.paint.hex !== listed?.hex)
+    .filter((entry) => entry.named.hex !== listed?.hex)
     .slice(0, 2)
-    .map((entry) => entry.paint.name);
+    .map((entry) => entry.named.name);
   return { name: listed?.name ?? plainColorName(hex), listed, alsoLike };
 }
 

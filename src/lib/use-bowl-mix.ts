@@ -46,7 +46,11 @@ export function useBowlMix(items: BowlItem[], noun: string, mode: MixModeId): Bo
     }
 
     const hex = mixColors(entries.map((entry) => ({ hex: entry.hex, count: entry.count })), mode);
-    const { name, listed, alsoLike } = nameColor(hex, NAMES_WITHOUT_PAINTS.has(mode) ? isArtBoxPaint : undefined);
+    const named = nameColor(hex, NAMES_WITHOUT_PAINTS.has(mode) ? isArtBoxPaint : undefined);
+    // One Color On Its Own Keeps Its Own Name; Only Real Mixes Get A Name From The Survey List
+    const isSingleColor = entries.length === 1;
+    const name = isSingleColor ? entries[0].name : named.name;
+    const { listed, alsoLike } = named;
     const [r, g, b] = hexToRgb255(hex);
 
     return {
@@ -54,8 +58,8 @@ export function useBowlMix(items: BowlItem[], noun: string, mode: MixModeId): Bo
       label: total === 1 ? "Your Color Is" : "Your Mix Looks Like",
       name,
       // A Plain Name Already Is The Description, So Do Not Repeat It Underneath
-      description: listed ? describeColor(hex) : "",
-      alsoLike: total > 1 && alsoLike.length ? `Also A Bit Like ${alsoLike.join(" and ")}` : "",
+      description: listed || isSingleColor ? describeColor(hex) : "",
+      alsoLike: !isSingleColor && alsoLike.length ? `Also A Bit Like ${alsoLike.join(" and ")}` : "",
       rgbText: `RGB ${r}, ${g}, ${b}`,
       speech: [total === 1 ? "Your Color Is" : "Your Mix Looks Like", name],
     };
