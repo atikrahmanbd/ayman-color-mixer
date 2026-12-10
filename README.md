@@ -60,6 +60,15 @@ the same color family as the color it names. When no listed name fits, the mix
 is called by its plain color, such as "Very Dark Yellow-Green". Add `--pairs`
 for a quick run over pairs only.
 
+```bash
+npm run check:circles
+```
+
+This checks the Circles view: 60 random color sets for every size from 1 to
+30 colors, in all four modes. Every overlap and the center must hold the mix of
+exactly the right colors and drops, with a fitting name, and every spot drawn
+on screen must show a defined mix.
+
 ## Voice Clips
 
 Every color name is a short recording in `public/voice/`, made with Gemini
