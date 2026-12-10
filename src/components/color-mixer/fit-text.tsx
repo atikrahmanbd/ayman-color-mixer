@@ -10,7 +10,7 @@ interface FitTextProps {
   className?: string;
 }
 
-// Keeps A Name On One Line. Its Natural Size Follows The Screen Like clamp(baseSize, 5vw, maxSize), Then
+// Keeps A Name On One Line. Only Sideways Overflow Is Clipped, So Letters Like g and y Keep Their Tails. Its Natural Size Follows The Screen Like clamp(baseSize, 5vw, maxSize), Then
 // Shrinks Until The Name Fits The Width It Has
 export function FitText({ text, maxSize, baseSize = 32, minSize = 18, className = "" }: FitTextProps) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export function FitText({ text, maxSize, baseSize = 32, minSize = 18, className 
   }, [text, maxSize, baseSize, minSize]);
 
   return (
-    <div ref={boxRef} className={`w-full overflow-hidden ${className}`}>
+    <div ref={boxRef} className={`w-full overflow-x-clip pb-[0.12em] ${className}`}>
       <span ref={textRef} className="inline-block whitespace-nowrap" style={{ fontSize: baseSize }}>
         {text}
       </span>
